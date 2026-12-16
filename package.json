@@ -9,7 +9,9 @@
     "test": "jest"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "dotenv": "^18.0.10",
+    "express": "^4.21.2",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "jest": "^29.7.0",

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow API – Panel Zadań</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --danger-bg: #fef2f2;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .health-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+    }
+
+    .badge.ok {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #065f46;
+    }
+
+    .badge.error {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .task-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .task-input {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--surface-subtle);
+      transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+    }
+
+    .task-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 11px 18px;
+      cursor: pointer;
+      transition: background-color 0.15s, opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .alert {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+    }
+
+    .alert.visible {
+      display: flex;
+    }
+
+    .alert-warning {
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning);
+    }
+
+    .alert-title {
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .alert-desc {
+      font-size: 0.84rem;
+      opacity: 0.95;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .task-item:hover {
+      border-color: #cbd5e1;
+      background: var(--surface-subtle);
+    }
+
+    .task-item.completed {
+      background: var(--surface-subtle);
+    }
+
+    .task-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-content {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .task-title {
+      font-size: 0.95rem;
+      font-weight: 500;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .task-item.completed .task-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-delete {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+    }
+
+    .btn-delete:hover {
+      color: var(--danger-hover);
+      background: var(--danger-bg);
+      border-color: #fecaca;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .form-error {
+      display: none;
+      color: var(--danger-hover);
+      font-size: 0.84rem;
+      margin: -12px 0 16px 2px;
+    }
+
+    .form-error.visible {
+      display: block;
+    }
+
+    @media (max-width: 540px) {
+      .task-form {
+        flex-direction: column;
+      }
+
+      .status-bar {
+        padding: 14px 16px;
+      }
+
+      .card {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="status-bar">
+      <div class="brand">
+        <div class="brand-icon">TF</div>
+        <div>
+          <h1>TaskFlow API</h1>
+          <p>Panel zarządzania zadaniami</p>
+        </div>
+      </div>
+
+      <div class="health-badges">
+        <span id="health-status" class="badge">
+          <span class="dot"></span>
+          <span>Sprawdzanie API...</span>
+        </span>
+        <span id="health-version" class="badge">Wersja: —</span>
+      </div>
+    </header>
+
+    <main class="card">
+      <form id="task-form" class="task-form" novalidate>
+        <input
+          id="task-title"
+          class="task-input"
+          type="text"
+          placeholder="Wpisz treść nowego zadania..."
+          autocomplete="off"
+          required
+        />
+        <button id="submit-btn" class="btn btn-primary" type="submit">Dodaj zadanie</button>
+      </form>
+      <p id="form-error" class="form-error" role="alert"></p>
+
+      <div id="db-alert" class="alert alert-warning" role="alert">
+        <div>
+          <div class="alert-title">Brak połączenia z bazą danych PostgreSQL</div>
+          <div id="db-alert-desc" class="alert-desc">
+            Endpoint <code>/health</code> działa, ale operacje na zadaniach wymagają uruchomionej bazy danych i poprawnej zmiennej <code>DATABASE_URL</code>.
+          </div>
+        </div>
+        <button id="retry-btn" class="btn btn-outline" type="button">Odśwież</button>
+      </div>
+
+      <div class="toolbar">
+        <span id="task-stats">Zadania: 0</span>
+        <button id="refresh-btn" class="btn btn-outline" type="button">Odśwież listę</button>
+      </div>
+
+      <ul id="task-list" class="task-list"></ul>
+      <div id="empty-state" class="empty-state">Ładowanie zadań...</div>
+    </main>
+  </div>
+
+  <script>
+    const healthStatusEl = document.getElementById('health-status');
+    const healthVersionEl = document.getElementById('health-version');
+    const taskFormEl = document.getElementById('task-form');
+    const taskTitleEl = document.getElementById('task-title');
+    const submitBtnEl = document.getElementById('submit-btn');
+    const formErrorEl = document.getElementById('form-error');
+    const dbAlertEl = document.getElementById('db-alert');
+    const dbAlertDescEl = document.getElementById('db-alert-desc');
+    const retryBtnEl = document.getElementById('retry-btn');
+    const refreshBtnEl = document.getElementById('refresh-btn');
+    const taskStatsEl = document.getElementById('task-stats');
+    const taskListEl = document.getElementById('task-list');
+    const emptyStateEl = document.getElementById('empty-state');
+
+    function showFormError(message) {
+      if (!message) {
+        formErrorEl.textContent = '';
+        formErrorEl.classList.remove('visible');
+        return;
+      }
+      formErrorEl.textContent = message;
+      formErrorEl.classList.add('visible');
+    }
+
+    function showDbAlert(show, detail) {
+      if (show) {
+        if (detail) {
+          dbAlertDescEl.textContent = detail;
+        }
+        dbAlertEl.classList.add('visible');
+      } else {
+        dbAlertEl.classList.remove('visible');
+      }
+    }
+
+    function formatDate(isoString) {
+      if (!isoString) return '';
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleString('pl-PL', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch('/health');
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+
+        healthStatusEl.className = 'badge ok';
+        healthStatusEl.innerHTML = '<span class="dot"></span><span>API: ' + (data.status || 'ok') + '</span>';
+        healthVersionEl.textContent = 'Wersja: ' + (data.version || 'nieznana');
+      } catch (err) {
+        healthStatusEl.className = 'badge error';
+        healthStatusEl.innerHTML = '<span class="dot"></span><span>API niedostępne</span>';
+        healthVersionEl.textContent = 'Wersja: —';
+      }
+    }
+
+    function renderTasks(tasks) {
+      taskListEl.innerHTML = '';
+
+      const total = tasks.length;
+      const done = tasks.filter((t) => t.completed).length;
+      taskStatsEl.textContent = `Zadania: ${total} (ukończone: ${done})`;
+
+      if (total === 0) {
+        emptyStateEl.textContent = 'Brak zadań. Dodaj pierwsze zadanie powyżej.';
+        emptyStateEl.style.display = 'block';
+        return;
+      }
+
+      emptyStateEl.style.display = 'none';
+
+      tasks.forEach((task) => {
+        const li = document.createElement('li');
+        li.className = 'task-item' + (task.completed ? ' completed' : '');
+
+        const main = document.createElement('div');
+        main.className = 'task-main';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'task-checkbox';
+        checkbox.checked = Boolean(task.completed);
+        checkbox.setAttribute('aria-label', 'Oznacz jako ukończone');
+        checkbox.addEventListener('change', () => toggleTask(task.id));
+
+        const content = document.createElement('div');
+        content.className = 'task-content';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'task-title';
+        titleEl.textContent = task.title;
+        titleEl.addEventListener('click', () => toggleTask(task.id));
+
+        content.appendChild(titleEl);
+
+        const formattedDate = formatDate(task.created_at);
+        if (formattedDate) {
+          const metaEl = document.createElement('div');
+          metaEl.className = 'task-meta';
+          metaEl.textContent = `#${task.id} · ${formattedDate}`;
+          content.appendChild(metaEl);
+        }
+
+        main.appendChild(checkbox);
+        main.appendChild(content);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn-delete';
+        deleteBtn.textContent = 'Usuń';
+        deleteBtn.addEventListener('click', () => deleteTask(task.id));
+
+        li.appendChild(main);
+        li.appendChild(deleteBtn);
+        taskListEl.appendChild(li);
+      });
+    }
+
+    async function loadTasks() {
+      try {
+        const res = await fetch('/tasks');
+        if (!res.ok) {
+          showDbAlert(
+            true,
+            'Nie udało się pobrać zadań z PostgreSQL. Upewnij się, że baza danych jest uruchomiona i poprawnie skonfigurowana w DATABASE_URL.'
+          );
+          taskListEl.innerHTML = '';
+          taskStatsEl.textContent = 'Zadania: —';
+          emptyStateEl.textContent = 'Lista zadań jest chwilowo niedostępna (brak połączenia z bazą danych).';
+          emptyStateEl.style.display = 'block';
+          return;
+        }
+
+        const tasks = await res.json();
+        showDbAlert(false);
+        renderTasks(tasks);
+      } catch (err) {
+        showDbAlert(true, 'Błąd sieci podczas komunikacji z serwerem API.');
+        taskListEl.innerHTML = '';
+        emptyStateEl.textContent = 'Nie udało się połączyć z serwerem.';
+        emptyStateEl.style.display = 'block';
+      }
+    }
+
+    async function createTask(title) {
+      submitBtnEl.disabled = true;
+      showFormError('');
+
+      try {
+        const res = await fetch('/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title }),
+        });
+
+        if (res.status === 400) {
+          const body = await res.json().catch(() => ({}));
+          showFormError(body.error || 'Tytuł zadania nie może być pusty.');
+          return;
+        }
+
+        if (!res.ok) {
+          showDbAlert(true, 'Nie udało się zapisać zadania – brak połączenia z bazą PostgreSQL.');
+          return;
+        }
+
+        taskTitleEl.value = '';
+        await loadTasks();
+      } catch (err) {
+        showDbAlert(true, 'Błąd sieci podczas tworzenia zadania.');
+      } finally {
+        submitBtnEl.disabled = false;
+      }
+    }
+
+    async function toggleTask(id) {
+      try {
+        const res = await fetch(`/tasks/${id}`, { method: 'PATCH' });
+        if (!res.ok) {
+          if (res.status >= 500) {
+            showDbAlert(true, 'Nie udało się zaktualizować zadania – brak połączenia z bazą PostgreSQL.');
+          }
+          await loadTasks();
+          return;
+        }
+        await loadTasks();
+      } catch (err) {
+        showDbAlert(true, 'Błąd sieci podczas aktualizacji zadania.');
+      }
+    }
+
+    async function deleteTask(id) {
+      try {
+        const res = await fetch(`/tasks/${id}`, { method: 'DELETE' });
+        if (!res.ok && res.status !== 204) {
+          if (res.status >= 500) {
+            showDbAlert(true, 'Nie udało się usunąć zadania – brak połączenia z bazą PostgreSQL.');
+          }
+          await loadTasks();
+          return;
+        }
+        await loadTasks();
+      } catch (err) {
+        showDbAlert(true, 'Błąd sieci podczas usuwania zadania.');
+      }
+    }
+
+    taskFormEl.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const title = taskTitleEl.value.trim();
+      if (!title) {
+        showFormError('Wpisz treść zadania przed dodaniem.');
+        taskTitleEl.focus();
+        return;
+      }
+      createTask(title);
+    });
+
+    retryBtnEl.addEventListener('click', () => {
+      loadHealth();
+      loadTasks();
+    });
+
+    refreshBtnEl.addEventListener('click', () => {
+      loadHealth();
+      loadTasks();
+    });
+
+    loadHealth();
+    loadTasks();
+  </script>
+</body>
+</html>
