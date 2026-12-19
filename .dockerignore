@@ -8,3 +8,5 @@ README.md
 logs
 *.log
 npm-debug.log*
+jenkins
+Jenkinsfile
