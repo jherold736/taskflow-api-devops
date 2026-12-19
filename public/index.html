@@ -350,6 +350,116 @@
       display: block;
     }
 
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(3px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+      transform: translateY(8px) scale(0.98);
+      transition: transform 0.18s ease;
+    }
+
+    .modal-backdrop.open .modal-dialog {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--danger-bg);
+      color: var(--danger-hover);
+      border: 1px solid #fecaca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .modal-task-preview {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-word;
+      margin-bottom: 12px;
+    }
+
+    .modal-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background: var(--surface-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
     @media (max-width: 540px) {
       .task-form {
         flex-direction: column;
@@ -361,6 +471,14 @@
 
       .card {
         padding: 18px;
+      }
+
+      .modal-actions {
+        flex-direction: column-reverse;
+      }
+
+      .modal-actions .btn {
+        width: 100%;
       }
     }
   </style>
@@ -419,6 +537,28 @@
     </main>
   </div>
 
+  <div
+    id="delete-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="delete-modal-title"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-icon" aria-hidden="true">!</div>
+        <h2 id="delete-modal-title" class="modal-title">Usunąć zadanie?</h2>
+      </div>
+      <div id="delete-modal-task-title" class="modal-task-preview"></div>
+      <p class="modal-desc">Tej operacji nie można cofnąć.</p>
+      <div class="modal-actions">
+        <button id="cancel-delete-btn" class="btn btn-secondary" type="button">Anuluj</button>
+        <button id="confirm-delete-btn" class="btn btn-danger" type="button">Usuń zadanie</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const healthStatusEl = document.getElementById('health-status');
     const healthVersionEl = document.getElementById('health-version');
@@ -433,6 +573,29 @@
     const taskStatsEl = document.getElementById('task-stats');
     const taskListEl = document.getElementById('task-list');
     const emptyStateEl = document.getElementById('empty-state');
+    const deleteModalEl = document.getElementById('delete-modal');
+    const deleteModalTaskTitleEl = document.getElementById('delete-modal-task-title');
+    const cancelDeleteBtnEl = document.getElementById('cancel-delete-btn');
+    const confirmDeleteBtnEl = document.getElementById('confirm-delete-btn');
+
+    let pendingDeleteTaskId = null;
+
+    function openDeleteModal(task) {
+      pendingDeleteTaskId = task.id;
+      deleteModalTaskTitleEl.textContent = task.title;
+      confirmDeleteBtnEl.disabled = false;
+      cancelDeleteBtnEl.disabled = false;
+      deleteModalEl.classList.add('open');
+      deleteModalEl.setAttribute('aria-hidden', 'false');
+      cancelDeleteBtnEl.focus();
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteTaskId = null;
+      deleteModalEl.classList.remove('open');
+      deleteModalEl.setAttribute('aria-hidden', 'true');
+      deleteModalTaskTitleEl.textContent = '';
+    }
 
     function showFormError(message) {
       if (!message) {
@@ -538,7 +701,7 @@
         deleteBtn.type = 'button';
         deleteBtn.className = 'btn-delete';
         deleteBtn.textContent = 'Usuń';
-        deleteBtn.addEventListener('click', () => deleteTask(task.id));
+        deleteBtn.addEventListener('click', () => openDeleteModal(task));
 
         li.appendChild(main);
         li.appendChild(deleteBtn);
@@ -654,6 +817,39 @@
     refreshBtnEl.addEventListener('click', () => {
       loadHealth();
       loadTasks();
+    });
+
+    cancelDeleteBtnEl.addEventListener('click', closeDeleteModal);
+
+    confirmDeleteBtnEl.addEventListener('click', async () => {
+      if (pendingDeleteTaskId === null) return;
+      const taskId = pendingDeleteTaskId;
+      confirmDeleteBtnEl.disabled = true;
+      cancelDeleteBtnEl.disabled = true;
+
+      try {
+        await deleteTask(taskId);
+      } finally {
+        confirmDeleteBtnEl.disabled = false;
+        cancelDeleteBtnEl.disabled = false;
+        closeDeleteModal();
+      }
+    });
+
+    deleteModalEl.addEventListener('click', (event) => {
+      if (event.target === deleteModalEl && !confirmDeleteBtnEl.disabled) {
+        closeDeleteModal();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (
+        event.key === 'Escape' &&
+        deleteModalEl.classList.contains('open') &&
+        !confirmDeleteBtnEl.disabled
+      ) {
+        closeDeleteModal();
+      }
     });
 
     loadHealth();
